@@ -1,0 +1,15 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { Search, Plus, SlidersHorizontal } from 'lucide-react';
+import { useApplications } from '@/features/applications/store';
+import { ApplicationCard, EmptyState, PageHeading, pageMeta } from '@/features/applications/components';
+import { statuses, filterApplications } from '@/features/applications/sample-data';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+export const Route = createFileRoute('/applications/')({
+  validateSearch: (search: Record<string, unknown>): { q?: string; status?: string; type?: string } => ({ ...(typeof search['q'] === 'string' ? { q: search['q'] } : {}), ...(typeof search['status'] === 'string' ? { status: search['status'] } : {}), ...(typeof search['type'] === 'string' ? { type: search['type'] } : {}) }),
+  component: Applications, head: () => pageMeta('Applications', 'All your opportunities, in one thoughtful place. Search and filter your applications.')
+});
+function Applications() {
+  const { applications, setDraft } = useApplications(); const { q = '', status = 'All', type = 'All types' } = Route.useSearch(); const navigate = Route.useNavigate();
+  const filtered = filterApplications(applications, q, status).filter(app => type === 'All types' || app.type === type);
+  return <><PageHeading eyebrow="ROOM TO GROW" title="Your applications" description="Every opportunity, thoughtfully kept in one place."><Link to="/applications/new" onClick={() => setDraft(null)} className="primary-button"><Plus size={18} />Add application</Link></PageHeading><div className="glass filter-panel"><div className="search-field"><Search size={18} /><input aria-label="Search applications" placeholder="Search company, role or location…" value={q} onChange={e => navigate({ search: prev => ({ ...prev, q: e.target.value }), replace: true })} /></div><SlidersHorizontal size={18} /><Select value={type} onValueChange={value => navigate({ search: prev => ({ ...prev, type: value }) })}><SelectTrigger aria-label="Filter by job type" className="type-filter"><SelectValue /></SelectTrigger><SelectContent>{['All types','Full-time','Part-time','Contract','Internship','Freelance'].map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></div><div className="filter-tabs" aria-label="Filter by status">{['All', ...statuses].map(value => <button key={value} className={status === value ? 'filter-tab selected' : 'filter-tab'} aria-pressed={status === value} onClick={() => navigate({ search: prev => ({ ...prev, status: value }) })}>{value}<span>{value === 'All' ? applications.length : applications.filter(a => a.status === value).length}</span></button>)}</div><p className="results-label">{filtered.length} {filtered.length === 1 ? 'opportunity' : 'opportunities'} in your garden</p>{filtered.length ? <div className="application-grid all-applications">{filtered.map(app => <ApplicationCard key={app.id} app={app} />)}</div> : <EmptyState filtered={applications.length > 0} />}</>;
+}

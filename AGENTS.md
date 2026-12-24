@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep sample application data, pure rules, and React session state in `src/features/applications`; no persistence or service integration until requested, so sample data can later be replaced with an API.
+- Use TanStack file routes for each tracker screen and one root-level provider so application-specific resume Files survive navigation within the demo session.

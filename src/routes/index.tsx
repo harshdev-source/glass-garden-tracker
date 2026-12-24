@@ -1,23 +1,25 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
-});
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
+import { ArrowRight, Link2, Sparkles, Send, MessagesSquare, PartyPopper, Heart, Leaf, CalendarDays, LoaderCircle, Plus, Sprout } from 'lucide-react';
+import { useApplications } from '@/features/applications/store';
+import { ApplicationCard, CompanyMark, pageMeta } from '@/features/applications/components';
+import { statuses, simulateAutofill, dateLabel } from '@/features/applications/sample-data';
+export const Route = createFileRoute('/')({ component: Home, head: () => pageMeta('Home', 'A calmer space to grow your career. Track applications and take your next step with Sprout.') });
+function Home() {
+  const { applications, setDraft, ready } = useApplications();
+  const [link, setLink] = useState(''); const [loading, setLoading] = useState(false); const [error, setError] = useState('');
+  const navigate = useNavigate();
+  async function autofill(e: React.FormEvent) { e.preventDefault(); setError(''); try { const draft = simulateAutofill(link); setLoading(true); await new Promise(resolve => setTimeout(resolve, 850)); setDraft(draft); await navigate({ to: '/applications/new' }); } catch { setError('That link doesn’t look quite right. Use a complete URL, like https://example.com/jobs/123.'); } finally { setLoading(false); } }
+  const icons = [Send, MessagesSquare, PartyPopper, Heart];
+  const deadlines = applications.filter(app => app.deadline).sort((a,b) => a.deadline.localeCompare(b.deadline)).slice(0,2);
+  return <div className="home-page">
+    <div className="welcome-line"><span><span className="greeting-dot" />A FRESH START, EVERY DAY</span><span>Thursday, December 24</span></div>
+    <section className="hero"><div className="hero-copy"><h1>A little progress.<br /><span>A world of possibility.</span></h1><p>Your next chapter is taking root. Keep your applications<br className="desktop-break" /> in one calm space, and focus on what comes next.</p></div><div className="garden-art" aria-hidden="true"><div className="art-halo" /><div className="art-ring ring-one" /><div className="art-ring ring-two" /><div className="art-stem" /><div className="art-leaf leaf-one" /><div className="art-leaf leaf-two" /><div className="art-leaf leaf-three" /><div className="art-leaf leaf-four" /><span className="art-star">✧</span><span className="art-dot" /></div></section>
+    <section className="glass autofill-panel"><div className="autofill-heading"><span className="sparkle-box"><Sparkles size={20} /></span><div><h2>Plant your next opportunity</h2><p>Paste a job link. We’ll help with the little details.</p></div><span className="small-tag">LESS TYPING, MORE GROWING</span></div><form onSubmit={autofill}><div className="link-field"><Link2 size={20} /><input aria-label="Paste job link" placeholder="Paste job link here…" value={link} onChange={e => setLink(e.target.value)} required type="text" /><button className="primary-button" disabled={loading || !ready}>{loading ? <LoaderCircle className="spin" size={17} /> : <Sparkles size={17} />}{loading ? 'Autofilling…' : 'Autofill'}{!loading && <ArrowRight size={17} />}</button></div></form>{error && <p className="form-error" role="alert">{error}</p>}<p className="autofill-hint"><span />Demo magic: autofill uses sample job details. Everything stays editable.</p></section>
+    <section className="summary-grid" aria-label="Application summary">{statuses.map((status, index) => { const Icon = icons[index] ?? Send; return <Link to="/applications" search={{ status }} key={status} className={`glass summary-card summary-${status.toLowerCase()}`}><div className="summary-title"><span>{status}</span><span className={`summary-icon status-${status.toLowerCase()}`}><Icon size={18} /></span></div><div className="summary-value">{applications.filter(app => app.status === status).length}<span>{status === 'Applied' ? 'Seeds planted' : status === 'Interview' ? 'Conversations growing' : status === 'Offer' ? 'New beginnings' : 'Room for something better'}</span></div></Link>; })}</section>
+    <section className="recent-section"><div className="section-heading"><div><h2>Recent applications <span className="count-label">{applications.length}</span></h2><p>Every application is a step forward.</p></div><Link className="text-link" to="/applications">View all applications <ArrowRight size={16} /></Link></div><div className="application-grid">{applications.slice(0,3).map(app => <ApplicationCard key={app.id} app={app} />)}</div></section>
+    <div className="home-bottom"><section className="glass deadlines-panel"><div className="section-heading"><h2><CalendarDays size={19} />On the horizon</h2><span className="muted-text">Upcoming deadlines</span></div>{deadlines.map(app => <Link className="deadline-row" to="/applications/$id" params={{ id: app.id }} key={app.id}><CompanyMark company={app.company} /><div><strong>{app.title}</strong><span>{app.company}</span></div><span className="deadline-date">{dateLabel(app.deadline).replace(', 2026', '')}<ArrowUpRightIcon /></span></Link>)}</section><section className="growth-note"><div><Leaf size={23} /><span>A GENTLE REMINDER</span></div><h2>You’re growing,<br />even when it’s quiet.</h2><p>The right opportunity isn’t just about getting there.<br />It’s about finding where you belong.</p><Sprout className="note-sprout" size={92} strokeWidth={1} /></section></div>
+    <div className="session-note">Sample data only · Your changes and resumes reset when you refresh.</div>
+  </div>;
 }
+function ArrowUpRightIcon() { return <ArrowRight size={15} />; }
